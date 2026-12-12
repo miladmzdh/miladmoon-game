@@ -66,7 +66,33 @@ const ITEMS = {
   sprinkler:{ name: 'Sprinkler', icon: '⛲', sell: 100, place: true, desc: 'Place on the farm. Waters the 8 tiles around it every morning.' },
   fertilizer:{ name: 'Moon Dust', icon: '✨', sell: 10, desc: 'Sprinkle on soil: crops grow twice as fast there.' },
   trophy:  { name: 'Fair Ribbon', icon: '🎖️', sell: 0, desc: 'Proof of your farming skill.' },
+  // mine
+  copper_ore: { name: 'Copper Ore', icon: '🟤', sell: 15, desc: 'Sol uses it for Copper upgrades.' },
+  silver_ore: { name: 'Moonsilver Ore', icon: '⚪', sell: 35, desc: 'Sol uses it for Moonsilver upgrades.' },
+  gold_ore:   { name: 'Gold Ore', icon: '🟡', sell: 70, desc: 'Needed for the finest tools.' },
+  amethyst:   { name: 'Amethyst', icon: '🔮', sell: 140, desc: 'A purple gem. Lovely gift.' },
+  moonstone:  { name: 'Moonstone', icon: '💠', sell: 320, desc: 'Glows faintly. Found deep below.' },
+  cavecap:    { name: 'Cave Mushroom', icon: '🍄‍🟫', sell: 30, food: 25, desc: 'Restores 25 energy.' },
 };
+// ---------------- Recipes (need the Kitchen) ----------------
+const RECIPES = {
+  carrot_soup:  { name: 'Carrot Soup',     icon: '🥣', sell: 140, food: 60,  ing: { carrot: 2 } },
+  berry_tart:   { name: 'Berry Tart',      icon: '🥧', sell: 260, food: 50,  ing: { strawberry: 3, egg: 1 } },
+  omelette:     { name: 'Fluffy Omelette', icon: '🍳', sell: 300, food: 70,  ing: { egg: 2, milk: 1 } },
+  fish_skewer:  { name: 'Fish Skewer',     icon: '🍢', sell: 150, food: 60,  ing: { minnow: 1, herb: 1 } },
+  sushi:        { name: 'Reef Sushi',      icon: '🍣', sell: 250, food: 90,  ing: { reef: 1, minnow: 1 } },
+  chowder:      { name: 'Sunny Chowder',   icon: '🍜', sell: 330, food: 90,  ing: { corn: 2, milk: 1 } },
+  tomato_pasta: { name: 'Tomato Pasta',    icon: '🍝', sell: 170, food: 70,  ing: { tomato: 2, herb: 1 } },
+  grape_juice:  { name: 'Grape Juice',     icon: '🧃', sell: 170, food: 40,  ing: { grapes: 2 } },
+  risotto:      { name: 'Glowcap Risotto', icon: '🍛', sell: 320, food: 80,  ing: { glowcap: 1, herb: 1 } },
+  pumpkin_pie:  { name: 'Pumpkin Pie',     icon: '🥮', sell: 650, food: 120, ing: { pumpkin: 1, egg: 1, milk: 1 } },
+  frost_stew:   { name: 'Frost Stew',      icon: '🫕', sell: 360, food: 100, ing: { frostleaf: 2, minnow: 1 } },
+  sorbet:       { name: 'Snowpear Sorbet', icon: '🍧', sell: 320, food: 60,  ing: { snowpear: 2 } },
+  dumplings:    { name: 'Moon Dumplings',  icon: '🍡', sell: 720, food: 150, ing: { moonbean: 2, milk: 1 } },
+  miner_lunch:  { name: "Miner's Lunch",   icon: '🍱', sell: 200, food: 110, ing: { cavecap: 2, egg: 1 } },
+};
+for (const [id, r] of Object.entries(RECIPES)) ITEMS[id] = { name: r.name, icon: r.icon, sell: r.sell, food: r.food, dish: true, desc: `Restores ${r.food} energy. Home-cooked!` };
+
 for (const [id, c] of Object.entries(CROPS)) {
   ITEMS[id] = { name: c.name, icon: c.icon, sell: c.sell, desc: 'Ship it or gift it.', crop: true };
   ITEMS[id + '_seed'] = { name: c.name + ' Seeds', icon: c.icon, seedOf: id,
@@ -92,10 +118,13 @@ const SHOPS = {
   ] },
   smithy: { title: "Sol's Forge", owner: 'sol', open: [9, 19], stock: s => [
     { id: 'sprinkler', price: 600 },
-    { upgrade: 'can', level: 2, name: 'Copper Can (waters 3 in a row, holds 40)', price: 1200 },
-    { upgrade: 'can', level: 3, name: 'Moonsilver Can (waters 3×3, holds 90)', price: 4500 },
-    { upgrade: 'hoe', level: 2, name: 'Copper Hoe (tills 3 in a row)', price: 1000 },
-    { upgrade: 'hoe', level: 3, name: 'Moonsilver Hoe (tills 3×3)', price: 4000 },
+    { upgrade: 'can', level: 2, name: 'Copper Can (waters 3 in a row, holds 40)', price: 900, ore: 'copper_ore', oreQ: 6 },
+    { upgrade: 'can', level: 3, name: 'Moonsilver Can (waters 3×3, holds 90)', price: 3000, ore: 'silver_ore', oreQ: 6 },
+    { upgrade: 'hoe', level: 2, name: 'Copper Hoe (tills 3 in a row)', price: 800, ore: 'copper_ore', oreQ: 6 },
+    { upgrade: 'hoe', level: 3, name: 'Moonsilver Hoe (tills 3×3)', price: 2800, ore: 'silver_ore', oreQ: 6 },
+    { upgrade: 'hammer', level: 2, name: 'Copper Hammer (half energy per smash)', price: 700, ore: 'copper_ore', oreQ: 8 },
+    { upgrade: 'hammer', level: 3, name: 'Gold Hammer (smashes 3 rocks in a row)', price: 3000, ore: 'gold_ore', oreQ: 6 },
+    { upgrade: 'rod', level: 2, name: 'Gold Rod (bigger catch zone, rarer fish)', price: 2500, ore: 'gold_ore', oreQ: 5 },
     { upgrade: 'bag', level: 2, name: 'Big Backpack (+6 slots)', price: 1500 },
   ] },
   tea: { title: "Mira's Tea House", owner: 'mira', open: [7, 23], stock: s => [
@@ -104,6 +133,8 @@ const SHOPS = {
   hall: { title: 'Moonhollow Town Hall · Livestock Office', owner: 'odette', open: [9, 17], stock: s => [
     { animal: 'chicken', name: 'Chicken 🐔 (lays eggs)', price: 700 },
     { animal: 'cow', name: 'Cow 🐄 (gives milk)', price: 2400 },
+    { house: 'kitchen', name: '🍳 Kitchen for your home — cook recipes at home', price: 2500 },
+    { house: 'greenhouse', name: '🌿 Greenhouse — any crop, any season, never withers', price: 9000 },
   ] },
 };
 function seedsFor(shop, s) {
@@ -119,7 +150,7 @@ const NPCS = {
     name: 'Rafi', title: 'Baker', romance: true, birthday: [0, 9],
     skin: '#c98b5a', hair: '#2b1a10', shirt: '#f2a541', hairStyle: 'curly',
     personality: 'Warm, loud, always covered in flour. Bakes when nervous — which is often.',
-    loves: ['cake', 'strawberry', 'egg', 'goldegg', 'milk', 'grapes'], likes: ['carrot', 'corn', 'pumpkin', 'bread', 'chestnut'],
+    loves: ['berry_tart', 'omelette', 'cake', 'strawberry', 'egg', 'goldegg', 'milk', 'grapes'], likes: ['carrot', 'corn', 'pumpkin', 'bread', 'chestnut'],
     hates: ['boot', 'glowcap'],
     schedule: [[6, 'village', 6, 6], [12, 'village', 12, 7], [14, 'village', 6, 6], [19, 'village', 6, 17 - 1], [21, 'village', 6, 6]],
     lines: [
@@ -150,7 +181,7 @@ const NPCS = {
     name: 'Juniper', title: 'Botanist', romance: true, birthday: [1, 4],
     skin: '#f1d1b5', hair: '#3e7b3a', shirt: '#6fbf8f', hairStyle: 'long',
     personality: 'Quiet, curious and blunt. Talks to plants more than people. Secretly writing a field guide.',
-    loves: ['sunflower', 'moonbean', 'herb', 'blossom', 'glowcap', 'tea'], likes: ['strawberry', 'frostleaf', 'snowpear', 'grapes'],
+    loves: ['risotto', 'amethyst', 'sunflower', 'moonbean', 'herb', 'blossom', 'glowcap', 'tea'], likes: ['strawberry', 'frostleaf', 'snowpear', 'grapes'],
     hates: ['boot', 'stew'],
     schedule: [[6, 'village', 26, 5], [11, 'shore', 8, 8], [14, 'village', 26, 5], [18, 'farm', 20, 12], [20, 'village', 26, 5]],
     lines: [
@@ -181,7 +212,7 @@ const NPCS = {
     name: 'Sol', title: 'Blacksmith', romance: true, birthday: [2, 6],
     skin: '#8d5a3b', hair: '#d94e1f', shirt: '#4b5563', hairStyle: 'short',
     personality: 'Gruff, proud and secretly soft-hearted. Took over the forge after a family argument.',
-    loves: ['corn', 'squid', 'puffer', 'stew', 'crystal', 'pumpkin'], likes: ['reef', 'minnow', 'chestnut', 'bread', 'egg'],
+    loves: ['chowder', 'fish_skewer', 'gold_ore', 'corn', 'squid', 'puffer', 'stew', 'crystal', 'pumpkin'], likes: ['reef', 'minnow', 'chestnut', 'bread', 'egg'],
     hates: ['blossom', 'cake'],
     schedule: [[6, 'village', 21, 6], [13, 'village', 18, 10], [15, 'village', 21, 6], [19, 'shore', 15, 12], [21, 'village', 21, 6]],
     lines: [
@@ -212,7 +243,7 @@ const NPCS = {
     name: 'Noor', title: 'Lighthouse Keeper', romance: true, birthday: [3, 11],
     skin: '#e0b48f', hair: '#1c2a4a', shirt: '#3f6fd8', hairStyle: 'bun',
     personality: 'Dreamy stargazer who keeps the lighthouse lit. Believes the moon listens.',
-    loves: ['shell', 'squid', 'starmelon', 'crystal', 'tea', 'goldmilk'], likes: ['coconut', 'snowpear', 'reef', 'blossom', 'strawberry'],
+    loves: ['sushi', 'sorbet', 'moonstone', 'shell', 'squid', 'starmelon', 'crystal', 'tea', 'goldmilk'], likes: ['coconut', 'snowpear', 'reef', 'blossom', 'strawberry'],
     hates: ['boot', 'eggplant'],
     schedule: [[6, 'shore', 24, 8], [10, 'shore', 18, 10], [13, 'village', 15, 11], [16, 'shore', 24, 8], [20, 'shore', 15, 12], [23, 'shore', 24, 8]],
     lines: [
@@ -243,7 +274,7 @@ const NPCS = {
     name: 'Mira', title: 'Tea House Owner', romance: false, birthday: [0, 12],
     skin: '#f5c9a9', hair: '#c9c9c9', shirt: '#b5523b', hairStyle: 'bun',
     personality: 'Town gossip with a heart of gold. Knows everything, tells most of it.',
-    loves: ['tea', 'herb', 'grapes', 'snowpear'], likes: ['egg', 'milk', 'strawberry', 'chestnut'], hates: ['boot'],
+    loves: ['grape_juice', 'tomato_pasta', 'tea', 'herb', 'grapes', 'snowpear'], likes: ['egg', 'milk', 'strawberry', 'chestnut'], hates: ['boot'],
     schedule: [[6, 'village', 7, 16], [15, 'village', 12, 10], [17, 'village', 7, 16]],
     lines: [
       ["Sit, sit! Tea? You look like you've been wrestling turnips.", "Did you hear? Sol and the furnace had another argument. The furnace won."],
@@ -256,7 +287,7 @@ const NPCS = {
     name: 'Mayor Odette', title: 'Mayor', romance: false, birthday: [3, 3],
     skin: '#f0d0b0', hair: '#eeeeee', shirt: '#5b4b8a', hairStyle: 'bun',
     personality: 'Strict, sharp, fair. Gave you one year to bring Wren\'s farm back to life.',
-    loves: ['pumpkin', 'starmelon', 'goldmilk', 'cake'], likes: ['milk', 'egg', 'corn', 'tomato'], hates: ['boot', 'coconut'],
+    loves: ['pumpkin_pie', 'dumplings', 'pumpkin', 'starmelon', 'goldmilk', 'cake'], likes: ['milk', 'egg', 'corn', 'tomato'], hates: ['boot', 'coconut'],
     schedule: [[6, 'village', 23, 17 - 1], [10, 'village', 16, 7], [12, 'village', 23, 16]],
     lines: [
       ["One year. Show me Wren's farm can live again.", "The town ledger doesn't lie. Neither do I."],
@@ -269,7 +300,7 @@ const NPCS = {
     name: 'Pip', title: 'Kid Explorer', romance: false, birthday: [1, 12],
     skin: '#ffd9b3', hair: '#f5b12a', shirt: '#e84d6b', hairStyle: 'spiky', small: true,
     personality: 'Ten years old, fearless, collects "treasures". Convinced a dragon lives in the pond.',
-    loves: ['shell', 'crystal', 'strawberry', 'cake', 'boot'], likes: ['coconut', 'chestnut', 'bread', 'carrot'], hates: ['eggplant', 'herb'],
+    loves: ['berry_tart', 'amethyst', 'cavecap', 'shell', 'crystal', 'strawberry', 'cake', 'boot'], likes: ['coconut', 'chestnut', 'bread', 'carrot'], hates: ['eggplant', 'herb'],
     schedule: [[7, 'farm', 16, 9], [10, 'shore', 10, 10], [14, 'village', 16, 12], [18, 'village', 25, 9], [20, 'village', 24, 16]],
     lines: [
       ["Are you a pirate? You look like a pirate. A farm pirate.", "I'm looking for the pond dragon. Don't tell Mayor Odette."],
@@ -295,3 +326,15 @@ const FESTIVALS = [
   { season: 2, day: 10, name: 'Harvest Fair', icon: '🏆' },
   { season: 3, day: 10, name: 'Starfall Eve', icon: '🌠' },
 ];
+
+// Morning letters (first days) — light onboarding
+const LETTERS = [
+  ['Rafi', 'Welcome to town! Carrots grow in just 3 days — plant a bunch, water daily, ship them in the 💰 bin. Easy money. Come say hi! — R'],
+  ['Sol', 'Heard you water by hand. Buy a ⛲ sprinkler at the Forge. And bring me ore from the sea-cave mine on the shore if you want better tools. — Sol'],
+  ['Noor', 'The Moonlings at the shrine on the shore love offerings. Give them a little and they\'ll water your crops for you. 🌙 — Noor'],
+  ['Mira', 'Pet your animals every single day, dear. Happy hens lay golden eggs, and I pay attention to gossip about neglected cows. — Mira'],
+  ['Mayor Odette', 'The Town Hall sells animals, a 🍳 Kitchen and a 🌿 Greenhouse for winter. Plan your gold accordingly. — O.'],
+  ['Juniper', 'Moon Dust ✨ from my lab doubles growth speed on a tile. Rare seeds too. Not that I care if you visit. — J'],
+];
+
+const MINE_REWARDS = { 10: 'starfruit', 20: 'starfruit', 30: 'moonstone' };

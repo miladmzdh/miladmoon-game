@@ -54,7 +54,7 @@ function buildMaps() {
   addBuildings(farm);
   farm.t[4][8] = 'x';
   for (let i = 0; i < 25; i++) { const x = 1 + Math.floor(r() * 28), y = 1 + Math.floor(r() * 6); if (farm.t[y][x] === 'g') farm.t[y][x] = 'G'; }
-  [[18, 2], [20, 4], [16, 3], [28, 2], [1, 7]].forEach(([x, y]) => { if (farm.t[y][x] === 'g') farm.t[y][x] = 'T'; });
+  [[28, 2], [1, 7], [22, 6], [27, 6]].forEach(([x, y]) => { if (farm.t[y][x] === 'g') farm.t[y][x] = 'T'; });
 
   // ---- VILLAGE ----
   const village = { name: 'Moonhollow', t: blank('g'), exits: { left: 'farm', bottom: 'shore' } };
@@ -86,6 +86,7 @@ function buildMaps() {
   shore.buildings = [
     { x: 4, y: 2, w: 4, h: 3, kind: 'shrine', name: 'Moon Shrine' },
     { x: 23, y: 1, w: 3, h: 6, kind: 'lighthouse', name: 'Lighthouse' },
+    { x: 1, y: 5, w: 3, h: 2, kind: 'mine', name: 'Sea Cave' },
   ];
   addBuildings(shore);
   [[10, 5], [19, 5], [27, 9], [2, 10], [9, 11], [20, 11]].forEach(([x, y]) => st[y][x] = 'P');
@@ -93,13 +94,17 @@ function buildMaps() {
   MAPS = { farm, village, shore };
 }
 
+const GH = { x0: 16, y0: 3, x1: 21, y1: 6 };
+const inGH = (x, y) => S.greenhouse && x >= GH.x0 && x <= GH.x1 && y >= GH.y0 && y <= GH.y1;
+const absDay = () => (S.year - 1) * 56 + S.season * 14 + S.day;
 function tileAt(map, x, y) { const t = MAPS[map].t; if (y < 0 || y >= MAP_H || x < 0 || x >= MAP_W) return null; return t[y][x]; }
 function isWater(ch) { return ch === 'w' || ch === 'f'; }
 function solidAt(map, x, y) {
   const ch = tileAt(map, x, y);
   if (ch === null) return true;
-  if ('TwBxnfP'.includes(ch)) return true;
+  if ('TwBxnfPRUL'.includes(ch)) return true;
   if (map === 'farm') { const d = S.debris[K(x, y)]; if (d && d !== 'weed') return true; }
+  if (map === 'mine' && UI.mine) { const r = UI.mine.rocks[K(x, y)]; if (r && r !== 'cavecap') return true; }
   return false;
 }
 function buildingAt(map, x, y) { return MAPS[map].buildings.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h); }
@@ -154,6 +159,15 @@ function drawBuilding(c, b) {
     c.fillStyle = '#5a3a22'; c.fillRect(cx - 8, y + h - 28, 16, 28);
     return;
   }
+  if (b.kind === 'mine') {
+    c.fillStyle = '#7d7468'; c.beginPath(); c.moveTo(x - 6, y + h); c.quadraticCurveTo(x + w / 2, y - 26, x + w + 6, y + h); c.fill();
+    c.fillStyle = '#968b7d'; c.beginPath(); c.ellipse(x + 22, y + 14, 14, 8, -0.3, 0, 7); c.ellipse(x + w - 18, y + 22, 10, 6, 0.3, 0, 7); c.fill();
+    c.fillStyle = '#1c1612'; c.beginPath(); c.moveTo(x + w / 2 - 15, y + h); c.quadraticCurveTo(x + w / 2, y + 12, x + w / 2 + 15, y + h); c.fill();
+    c.fillStyle = '#ffd35a'; c.fillRect(x + w / 2 + 18, y + h - 22, 4, 8); c.fillStyle = '#6b3f22'; c.fillRect(x + w / 2 + 19, y + h - 14, 2, 14);
+    c.font = 'bold 11px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(40,25,15,0.75)'; c.fillRect(x + w / 2 - 30, y - 12, 60, 15);
+    c.fillStyle = '#fff6d8'; c.textBaseline = 'middle'; c.fillText('Sea Cave', x + w / 2, y - 4);
+    return;
+  }
   if (b.kind === 'shrine') {
     c.fillStyle = '#9aa3b5'; c.fillRect(x + 8, y + h - 16, w - 16, 16);
     c.fillStyle = '#b8c0d0'; c.fillRect(x + 12, y + 18, 12, h - 30); c.fillRect(x + w - 24, y + 18, 12, h - 30);
@@ -204,6 +218,15 @@ function buildCache(mapName) {
       case 'k': g.fillStyle = '#2f86c9'; g.fillRect(px, py, TILE, TILE); g.fillStyle = '#a8784a'; g.fillRect(px, py, TILE, TILE);
         g.fillStyle = '#8a5e36'; for (let i = 0; i < 4; i++) g.fillRect(px, py + i * 8 + 7, TILE, 1); break;
       case 'f': g.fillStyle = '#cfc7b8'; g.fillRect(px, py, TILE, TILE); break;
+      case 'c': case 'L': g.fillStyle = hash(x, y) > 0.5 ? '#4a4038' : '#433a33'; g.fillRect(px, py, TILE, TILE);
+        g.fillStyle = 'rgba(0,0,0,0.18)'; for (let i = 0; i < 3; i++) g.fillRect(px + hash(x, y, i) * 28, py + hash(x, y, i + 5) * 28, 3, 2);
+        if (hash(x, y, 7) > 0.93) { g.fillStyle = 'rgba(140,200,255,0.5)'; g.fillRect(px + 12, py + 14, 3, 6); g.fillRect(px + 17, py + 11, 3, 9); }
+        if (ch === 'L') { g.fillStyle = '#0d0a08'; g.beginPath(); g.ellipse(px + 16, py + 17, 13, 10, 0, 0, 7); g.fill(); g.fillStyle = '#a8784a'; g.fillRect(px + 9, py + 6, 3, 20); g.fillRect(px + 20, py + 6, 3, 20); for (let i = 0; i < 4; i++) g.fillRect(px + 9, py + 9 + i * 5, 14, 2); }
+        break;
+      case 'R': case 'U': g.fillStyle = '#2a231e'; g.fillRect(px, py, TILE, TILE); g.fillStyle = '#3a312a'; g.fillRect(px + 2, py + 2, TILE - 4, TILE - 8);
+        g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(px + 4, py + 4, 10, 4);
+        if (ch === 'U') { g.fillStyle = '#c8945a'; g.fillRect(px + 8, py, 3, TILE); g.fillRect(px + 21, py, 3, TILE); for (let i = 0; i < 5; i++) g.fillRect(px + 8, py + 3 + i * 6, 16, 2); g.fillStyle = 'rgba(255,230,150,0.35)'; g.fillRect(px + 4, py, 24, 6); }
+        break;
       case 's2': break;
       default:
         if (mapName === 'shore' && ch !== 'g' && ch !== 'G' && ch !== 'T') { g.fillStyle = '#f3dfa6'; g.fillRect(px, py, TILE, TILE); }
@@ -359,6 +382,7 @@ function newGame(name, farmName, look) {
     stats: { earned: 0, shipped: {}, fish: 0, harvested: 0 },
     spouse: null, weddingPending: false, evaluated: false, lastShip: null,
   };
+  migrate();
   for (const id in NPCS) { S.rel[id] = 0; S.events[id] = []; S.known[id] = []; }
   const r = mulberry(Date.now() & 0xffff);
   for (let i = 0; i < 90; i++) {
@@ -367,6 +391,14 @@ function newGame(name, farmName, look) {
     const v = r(); S.debris[K(x, y)] = v < 0.5 ? 'weed' : v < 0.8 ? 'rock' : 'stump';
   }
   spawnForage(); makeRequest();
+}
+function migrate() {
+  const d = { kitchen: false, greenhouse: false, mineMax: 0, child: null, tipIdx: 0, weddingAbs: null, married: false };
+  for (const k in d) if (S[k] === undefined) S[k] = d[k];
+  S.tools = Object.assign({ can: 1, hoe: 1, hammer: 1, rod: 1 }, S.tools);
+  for (const id in NPCS) { if (S.rel[id] === undefined) S.rel[id] = 0; if (!S.events[id]) S.events[id] = []; if (!S.known[id]) S.known[id] = []; }
+  if (S.player.map === 'mine') S.player = { map: 'shore', x: 2 * TILE + 16, y: 7 * TILE + 20, dir: 'down' };
+  if (S.married && S.spouse && !S.weddingAbs) S.weddingAbs = absDay();
 }
 function save() { if (S) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
 function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
@@ -446,7 +478,8 @@ function endDay(passedOut) {
     if (s.crop && !s.crop.dead) {
       const def = CROPS[s.crop.id];
       const ok = def.seasons ? def.seasons.includes(S.season) : def.season === S.season;
-      if (!ok) s.crop.dead = true;
+      const [cx, cy] = k.split(',').map(Number);
+      if (!ok && !inGH(cx, cy)) s.crop.dead = true;
     }
     if (!s.crop && Math.random() < 0.05) delete S.soil[k]; // untended soil slowly reverts
   }
@@ -477,8 +510,15 @@ function endDay(passedOut) {
     pages.push({ name: '💍 Wedding Day', text: `The whole town gathers on Starfall Shore. Lanterns float over the water as Mayor Odette clears her throat…` },
       { name: 'Mayor Odette', text: `By the light of the moon, I declare ${S.name} and ${n.name} married! Wren would have cried. I'm… not crying. Sand in my eye.` },
       { name: n.name, text: `I'll be at the farm every morning now. Breakfast is on me. Forever.` });
-    S.weddingPending = false; S.married = true;
+    S.weddingPending = false; S.married = true; S.weddingAbs = absDay();
   }
+  if (S.married && !S.child && S.weddingAbs) {
+    const dd = absDay() - S.weddingAbs, n = NPCS[S.spouse];
+    if (dd === 14) pages.push({ name: n.name, text: `Um… sit down. I have news. We're going to have a baby! 🍼 I'm terrified. And SO happy.` });
+    if (dd >= 28) pages.push({ name: '👶 A new arrival', text: `Late last night, a tiny new life joined Wren Farm. ${n.name} is holding the baby, crying and laughing. What will you name them?`,
+      choices: ['Luna', 'Rumi', 'Wren'].map(nm => [nm, () => { S.child = { name: nm, born: absDay() }; say([{ name: n.name, text: `${nm}… it's perfect. Hello, little ${nm}. Welcome home. 💛` }]); }]) });
+  }
+  if (S.tipIdx < LETTERS.length && absDay() > 1) { const L = LETTERS[S.tipIdx++]; pages.push({ name: '📬 Letter from ' + L[0], text: L[1] }); }
   if (S.spouse && S.married) { S.energy += 25; pages.push({ name: NPCS[S.spouse].name, text: pick(['Morning, love! I made breakfast. (+25 energy)', 'You were snoring again. Cutely. Eat up! (+25 energy)', 'The crops said good morning. Well, I said it for them. (+25 energy)']) }); }
   const bday = Object.entries(NPCS).find(([id, n]) => n.birthday[0] === S.season && n.birthday[1] === S.day);
   if (bday) pages.push({ name: '🎂 Birthday', text: `It's ${bday[1].name}'s birthday today! Gifts mean 3× as much.` });
@@ -488,16 +528,19 @@ function endDay(passedOut) {
   fadeIn();
   say(pages);
 }
-function evaluation() {
+function yearGoals() {
   const rel5 = Object.keys(NPCS).filter(id => hearts(id) >= 5).length;
-  const checks = [
+  return [
     [S.stats.earned >= 25000, `Earned 25,000g (${S.stats.earned.toLocaleString()})`],
     [Object.keys(S.stats.shipped).length >= 15, `Shipped 15 kinds of goods (${Object.keys(S.stats.shipped).length})`],
     [rel5 >= 3, `3 friends at 5♥ (${rel5})`],
     [S.animals.length >= 3, `Raised 3 animals (${S.animals.length})`],
     [!!S.married, 'Found love'],
-    [S.shrine >= 1500, 'Honoured the Moon Shrine'],
+    [S.shrine >= 1500, `Honoured the Moon Shrine (${S.shrine}/1500✦)`],
   ];
+}
+function evaluation() {
+  const checks = yearGoals();
   const stars = checks.filter(c => c[0]).length;
   const verdict = stars >= 5 ? "Wren's farm is ALIVE. Truly. It's the heart of Moonhollow now. I'm… proud of you." :
     stars >= 3 ? "You did it. The farm stays in your hands. Wren chose well." :
@@ -636,9 +679,16 @@ function interact(useTool) {
   // NPC
   const npc = npcInFront();
   if (npc) { if (useTool && s && !ITEMS[s.id].tool) return giveGift(npc); return talkTo(npc); }
-  // animal
+  // animal / child
   const an = animalInFront();
   if (an) return petAnimal(an);
+  if (childInFront()) return talkChild();
+  // mine ladders & mushrooms
+  if (p.map === 'mine') {
+    if (ch === 'U') return say([{ name: '🪜 Ladder', text: `Climb back up to the shore? (Deepest floor reached: B${S.mineMax})`, choices: [['Climb up', leaveMine], ['Stay', () => { }]] }]);
+    if (ch === 'L') return descend();
+    if (UI.mine.rocks[K(fx, fy)] === 'cavecap') { delete UI.mine.rocks[K(fx, fy)]; if (addItem('cavecap')) popupAt('🍄‍🟫', fx * TILE + 16, fy * TILE); sfx('pick'); return; }
+  }
   // building door
   const b = buildingAt(p.map, fx, fy);
   if (b && b.door[0] === fx && b.door[1] === fy && p.dir === 'up') return enterBuilding(b);
@@ -684,9 +734,10 @@ function useItem(s, fx, fy, ch) {
     }
     case 'hammer': {
       const k = K(fx, fy);
+      if (p.map === 'mine') return mineSmash();
       if (p.map !== 'farm') return;
       const d = S.debris[k];
-      if (d) { const cost = d === 'weed' ? 1 : 3; if (tired(cost)) return; delete S.debris[k]; dust(fx, fy, d === 'rock' ? '#999' : d === 'stump' ? '#8a5a2b' : '#4a4'); sfx('hit'); if (d !== 'weed' && Math.random() < 0.15) { S.gold += 25; toast('Found 25g under it!'); } return; }
+      if (d) { const cost = d === 'weed' ? 1 : (S.tools.hammer >= 2 ? 1 : 3); if (tired(cost)) return; delete S.debris[k]; dust(fx, fy, d === 'rock' ? '#999' : d === 'stump' ? '#8a5a2b' : '#4a4'); sfx('hit'); if (d !== 'weed' && Math.random() < 0.15) { S.gold += 25; toast('Found 25g under it!'); } return; }
       const sp = S.sprinklers.indexOf(k); if (sp >= 0) { S.sprinklers.splice(sp, 1); addItem('sprinkler'); sfx('hit'); return; }
       const soil = S.soil[k];
       if (soil) { if (tired(1)) return; delete S.soil[k]; dust(fx, fy, '#8b5a2b'); sfx('hit'); }
@@ -705,7 +756,7 @@ function useItem(s, fx, fy, ch) {
     if (soil.crop) return;
     const def = CROPS[it.seedOf];
     const ok = def.seasons ? def.seasons.includes(S.season) : def.season === S.season;
-    if (!ok) return toast(`${def.name} won't grow in ${SEASONS[S.season]}.`);
+    if (!ok && !inGH(fx, fy)) return toast(`${def.name} won't grow in ${SEASONS[S.season]}${S.greenhouse ? ' — plant it in the greenhouse!' : '.'}`);
     soil.crop = { id: it.seedOf, age: 0, dead: false }; useHeld(); sfx('plant'); return;
   }
   if (s.id === 'fertilizer') { const soil = S.soil[K(fx, fy)]; if (!soil || soil.fert) return; soil.fert = true; useHeld(); sfx('plant'); dust(fx, fy, '#c9a0ff'); return; }
@@ -748,7 +799,7 @@ function petAnimal(a) {
 function fishAction() {
   const f = UI.fishing;
   if (f.phase === 'wait') { UI.fishing = null; toast('Reeled in… nothing.'); return; }
-  if (f.phase === 'bite') { f.phase = 'reel'; f.t = 0; const d = f.fish[2]; f.zone = rand(0.2, 0.8); f.w = 0.34 - d * 0.22; f.speed = 2.2 + d * 4.5; return; }
+  if (f.phase === 'bite') { f.phase = 'reel'; f.t = 0; const d = f.fish[2]; f.zone = rand(0.2, 0.8); f.w = 0.34 - d * 0.22 + (S.tools.rod > 1 ? 0.1 : 0); f.speed = 2.2 + d * 4.5; return; }
   if (f.phase === 'reel') {
     const pos = (Math.sin(f.t * f.speed) + 1) / 2;
     if (Math.abs(pos - f.zone) < f.w / 2) {
@@ -763,8 +814,9 @@ function updateFishing(dt) {
   if (f.phase === 'wait' && f.t >= f.bite) {
     const night = S.minute >= 19 * 60;
     const pool = FISH_TABLE.filter(x => !x[3] || night);
-    let r = Math.random() * pool.reduce((a, x) => a + x[1], 0);
-    f.fish = pool.find(x => (r -= x[1]) < 0) || pool[0];
+    const wt = x => x[1] * (S.tools.rod > 1 && x[0] !== 'minnow' && x[0] !== 'boot' ? 1.7 : 1);
+    let r = Math.random() * pool.reduce((a, x) => a + wt(x), 0);
+    f.fish = pool.find(x => (r -= wt(x)) < 0) || pool[0];
     f.phase = 'bite'; f.t = 0; sfx('bite');
   } else if (f.phase === 'bite' && f.t > 1.0) { UI.fishing = null; toast('Too slow — it got away!'); }
   else if (f.phase === 'reel' && f.t > 6) { UI.fishing = null; toast('The line snapped!'); }
@@ -773,7 +825,13 @@ function updateFishing(dt) {
 // ---------------- buildings & shops ----------------
 function enterBuilding(b) {
   sfx('door');
-  if (b.kind === 'home') return say([{ name: '🏠 Home', text: `It's ${fmtTime(S.minute)}. Go to bed and end the day?`, choices: [['😴 Sleep', () => fadeOut(() => endDay(false))], ['Not yet', () => { }]] }]);
+  if (b.kind === 'home') {
+    const ch = [['😴 Sleep (end the day)', () => fadeOut(() => endDay(false))]];
+    if (S.kitchen) ch.push(['🍳 Cook in the kitchen', openCook]);
+    ch.push(['Not yet', () => { }]);
+    return say([{ name: '🏠 Home', text: `It's ${fmtTime(S.minute)}.${S.kitchen ? '' : ' (Buy a Kitchen at the Town Hall to cook here.)'}`, choices: ch }]);
+  }
+  if (b.kind === 'mine') return enterMine();
   if (b.kind === 'coop') return say([{ name: '🐔 Coop', text: S.animals.length ? S.animals.map(a => `${a.type === 'cow' ? '🐄' : '🐔'} ${a.name}  ${'♥'.repeat(Math.floor(a.pts / 200) + 1)}${a.petted ? '' : '  (wants pets!)'}`).join('\n') : 'Empty for now. Buy chickens and cows at the Town Hall in Moonhollow.' }]);
   if (b.kind === 'lighthouse') return say([{ name: '🗼 Lighthouse', text: 'The great lamp hums softly. A logbook lies open: "Keep the light. Someone is always coming home."' }]);
   if (b.kind === 'shrine') return openShrine();
@@ -793,9 +851,12 @@ function openShop(key) {
       let label, icon, owned = '', disabled = false;
       if (e.id) { const it = ITEMS[e.id]; icon = it.icon; label = `<b>${it.name}</b><small>${it.desc || ''}</small>`; owned = countItem(e.id) ? `<em>have ${countItem(e.id)}</em>` : ''; }
       else if (e.upgrade) { icon = e.upgrade === 'bag' ? '🎒' : ITEMS[e.upgrade].icon; label = `<b>${e.name}</b>`; const cur = e.upgrade === 'bag' ? (S.inv.length > 12 ? 2 : 1) : S.tools[e.upgrade]; if (cur >= e.level) { owned = '<em>owned ✓</em>'; disabled = true; } else if (cur < e.level - 1) { owned = '<em>needs previous</em>'; disabled = true; } }
+      else if (e.house) { icon = e.house === 'kitchen' ? '🍳' : '🌿'; label = `<b>${e.name}</b>`; if (S[e.house]) { owned = '<em>built ✓</em>'; disabled = true; } }
       else if (e.animal) { icon = e.animal === 'cow' ? '🐄' : '🐔'; label = `<b>${e.name}</b><small>Lives by your coop. Pet daily for products.</small>`; owned = `<em>${S.animals.filter(a => a.type === e.animal).length} owned</em>`; if (S.animals.length >= 8) { disabled = true; owned = '<em>coop full (8)</em>'; } }
+      let oreTxt = '';
+      if (e.ore) { const have = countItem(e.ore); oreTxt = `<em class="${have >= e.oreQ ? 'ok' : 'no'}">+ ${ITEMS[e.ore].icon}×${e.oreQ} (have ${have})</em>`; if (have < e.oreQ) disabled = true; }
       const row = document.createElement('div'); row.className = 'mrow';
-      row.innerHTML = `<span class="mi">${icon}</span><span class="ml">${label}</span>${owned}<span class="mp">${e.price}g</span>`;
+      row.innerHTML = `<span class="mi">${icon}</span><span class="ml">${label}${oreTxt}</span>${owned}<span class="mp">${e.price}g</span>`;
       const btn = document.createElement('button'); btn.textContent = 'Buy'; btn.disabled = disabled || S.gold < e.price;
       btn.onclick = ev => { buy(e, ev.shiftKey ? 5 : 1); render(); };
       row.appendChild(btn);
@@ -810,7 +871,8 @@ function buy(e, n) {
   for (let i = 0; i < n; i++) {
     if (S.gold < e.price) break;
     if (e.id) { if (!addItem(e.id)) break; }
-    else if (e.upgrade) { if (e.upgrade === 'bag') { S.inv.push(null, null, null, null, null, null); renderHotbar(); } else S.tools[e.upgrade] = e.level; S.gold -= e.price; sfx('event'); toast(`✨ Upgraded: ${e.name}`); return; }
+    else if (e.house) { if (S[e.house]) return; S[e.house] = true; S.gold -= e.price; sfx('event'); toast(e.house === 'kitchen' ? '🍳 Kitchen built! Cook from your home door.' : '🌿 Greenhouse built on your farm! Plant anything inside, any season.'); return; }
+    else if (e.upgrade) { if (e.ore) { if (countItem(e.ore) < e.oreQ) return; removeItem(e.ore, e.oreQ); } if (e.upgrade === 'bag') { S.inv.push(null, null, null, null, null, null); renderHotbar(); } else S.tools[e.upgrade] = e.level; S.gold -= e.price; sfx('event'); toast(`✨ Upgraded: ${e.name}`); return; }
     else if (e.animal) {
       if (S.animals.length >= 8) break;
       const names = e.animal === 'cow' ? ['Daisy', 'Mocha', 'Clover', 'Butter', 'Pudding', 'Maple'] : ['Nugget', 'Pebble', 'Biscuit', 'Dot', 'Saffron', 'Peep', 'Waffle', 'Kiwi'];
@@ -911,7 +973,12 @@ function choose(i) {
   const d = UI.dialog, pg = d.pages[d.i]; if (!pg.choices || !pg.choices[i]) return;
   UI.dialog = null; $('dlg').classList.add('hidden'); sfx('blip');
   pg.choices[i][1]();
-  if (!UI.dialog && d.onDone) d.onDone();
+  const rest = d.pages.slice(d.i + 1);
+  if (UI.dialog) {
+    UI.dialog.pages.push(...rest);
+    if (d.onDone) { const od = UI.dialog.onDone; UI.dialog.onDone = () => { od && od(); d.onDone(); }; }
+  } else if (rest.length) say(rest, d.onDone);
+  else if (d.onDone) d.onDone();
 }
 function advanceDialog() {
   const d = UI.dialog, pg = d.pages[d.i];
@@ -1007,6 +1074,7 @@ function update(dt) {
       const tx = Math.floor(p.x / TILE), ty = Math.floor((p.y - 6) / TILE);
       const fl = S.forage[p.map]; const fi = fl ? fl.findIndex(f => f.x === tx && f.y === ty) : -1;
       if (fi >= 0) pickForage(p.map, fi);
+      if (p.map === 'mine' && UI.mine.rocks[K(tx, ty)] === 'cavecap') { delete UI.mine.rocks[K(tx, ty)]; if (addItem('cavecap')) popupAt('🍄‍🟫', tx * TILE + 16, ty * TILE); sfx('pick'); }
     }
     // hold-to-repeat action
     if (keys[' '] || keys.j || keys.btnA) { UI.actT -= dt; if (UI.actT <= 0) { UI.actT = 0.22; interact(true); } } else UI.actT = 0;
@@ -1069,7 +1137,9 @@ function draw() {
     for (const [k, d] of Object.entries(S.debris)) { const [x, y] = k.split(',').map(Number); drawDebris(ctx, x, y, d); }
     for (const k of S.sprinklers) { const [x, y] = k.split(',').map(Number); drawEmoji(ctx, '⛲', x * TILE + 16, y * TILE + 16, 20); }
     for (const [k, s] of Object.entries(S.soil)) if (s.crop) { const [x, y] = k.split(',').map(Number); drawCrop(ctx, x, y, s.crop, T); }
+    if (S.greenhouse) drawGreenhouse();
   }
+  if (map === 'mine') for (const [k, r] of Object.entries(UI.mine.rocks)) { const [x, y] = k.split(',').map(Number); drawMineRock(x, y, r); }
   for (const f of S.forage[map] || []) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(f.x * TILE + 16, f.y * TILE + 26, 9, 3, 0, 0, 7); ctx.fill(); drawEmoji(ctx, ITEMS[f.id].icon, f.x * TILE + 16, f.y * TILE + 16 + Math.sin(T * 3 + f.x) * 2, 18); }
   // cursor
   const s = held();
@@ -1084,6 +1154,7 @@ function draw() {
   ents.push({ y: p.y, d: () => drawPerson(ctx, p.x, p.y, S.look, p.dir, p.ph || 0, p.moving) });
   for (const id in NPCRT) { const rt = NPCRT[id]; if (rt.map !== map) continue; ents.push({ y: rt.y, d: () => { drawPerson(ctx, rt.x, rt.y, NPCS[id], rt.dir, rt.ph, rt.moving); if (Math.hypot(rt.x - p.x, rt.y - p.y) < 80) nameTag(NPCS[id].name, rt.x, rt.y - (NPCS[id].small ? 46 : 56), id); } }); }
   if (map === 'farm') for (const a of S.animals) ents.push({ y: a.y, d: () => drawAnimal(ctx, a, T) });
+  if (map === 'farm' && S.child) { const c = childPos(); ents.push({ y: c.y, d: () => drawChild(c) }); }
   ents.sort((a, b) => a.y - b.y).forEach(e => e.d());
   // moonlings
   if (map === 'shore') moonlings(6 * TILE, 2.6 * TILE, 1);
@@ -1091,9 +1162,14 @@ function draw() {
   // fishing
   if (UI.fishing) drawFishing();
   // weather
-  drawWeather();
+  if (map === 'mine') {
+    const deep = Math.min(1, UI.mine.floor / 30);
+    const g = ctx.createRadialGradient(p.x, p.y - 16, 50, p.x, p.y - 16, 330);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(${Math.round(8 + deep * 10)},${Math.round(6 + deep * 4)},${Math.round(14 + deep * 40)},0.93)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+  } else drawWeather();
   // night
-  const dk = darkness();
+  const dk = map === 'mine' ? 0 : darkness();
   if (dk > 0) {
     ctx.fillStyle = `rgba(16,20,60,${dk})`; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'lighter';
@@ -1188,7 +1264,7 @@ function renderHotbar() {
   const hb = $('hotbar'); hb.innerHTML = '';
   S.inv.forEach((s, i) => {
     const d = document.createElement('div'); d.className = 'slot' + (i === S.sel ? ' sel' : '');
-    if (s) { const it = ITEMS[s.id]; d.innerHTML = `<span class="ic${it.seedOf ? ' seed' : ''}">${it.icon}</span>${it.seedOf ? '<span class="sb">🌱</span>' : ''}${s.q > 1 ? `<span class="q">${s.q}</span>` : ''}`; d.title = `${it.name} — ${it.desc || ''}`; }
+    if (s) { const it = ITEMS[s.id]; d.innerHTML = `<span class="ic${it.seedOf ? ' seed' : ''}">${it.icon}</span>${it.seedOf ? '<span class="sb">🌱</span>' : ''}${s.q > 1 ? `<span class="q">${s.q}</span>` : ''}`; d.title = `${it.name} — ${it.desc || ''}${it.sell ? ` (sells ${it.sell}g)` : ''}`; }
     if (i < 10) d.insertAdjacentHTML('beforeend', `<span class="k">${(i + 1) % 10}</span>`);
     d.onclick = () => { S.sel = i; renderHotbar(); };
     hb.appendChild(d);
@@ -1243,6 +1319,7 @@ addEventListener('keydown', e => {
   if (k === 'q') { S.sel = (S.sel + S.inv.length - 1) % S.inv.length; renderHotbar(); }
   if (k === 'r') { S.sel = (S.sel + 1) % S.inv.length; renderHotbar(); }
   if (k === 'e' || k === 'k') interact(false);
+  if (k === 'x') { const h = held(); if (h && !ITEMS[h.id].tool) say([{ name: '🗑️ Throw away?', text: `Throw away ${ITEMS[h.id].icon} ${ITEMS[h.id].name} ×${h.q}?`, choices: [['Throw it away', () => { S.inv[S.sel] = null; renderHotbar(); }], ['Keep it', () => { }]] }]); }
   if (k === ' ' || k === 'j') { UI.actT = 0.3; interact(true); }
 });
 addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; if (!e.shiftKey) keys.Shift = false; });
@@ -1279,7 +1356,7 @@ function preview() { const c = $('pv').getContext('2d'); c.clearRect(0, 0, 80, 9
 function startGame(fromSave) {
   audio();
   buildMaps();
-  if (fromSave) { S = fromSave; if (!S.events) S.events = {}; }
+  if (fromSave) { S = fromSave; if (!S.events) S.events = {}; migrate(); }
   else newGame(($('inName').value || 'Milad').slice(0, 14), ($('inFarm').value || 'Moon Farm').slice(0, 18), { ...look });
   UI.title = false; $('title').classList.add('hidden'); $('game').classList.remove('hidden');
   rebuildCaches(); placeNPCs(true); renderHotbar(); fitCanvas();
