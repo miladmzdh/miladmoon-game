@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Miladmoon: Moonhollow Days</title>
+<meta name="description" content="A cosy, fast-paced farming & friendship game. Restore Grandma Wren's farm in one year.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+<style>
+  :root { --ink:#2b1d3a; --paper:#fff8ea; --accent:#ff8a5c; --moon:#ffe9a8; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background: radial-gradient(ellipse at top,#3b2f6b,#141029 70%); color:var(--paper);
+    font-family: "Trebuchet MS", system-ui, -apple-system, sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action: manipulation; }
+  .hidden { display:none !important; }
+  button { font-family:inherit; cursor:pointer; }
+
+  /* ---------- title ---------- */
+  #title { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px; overflow:auto; }
+  .stars { position:fixed; inset:0; pointer-events:none; background-image:
+    radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 40% 70%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #ffe9a8, transparent),
+    radial-gradient(1px 1px at 10% 85%, #fff, transparent), radial-gradient(1.5px 1.5px at 55% 45%, #fff, transparent);
+    animation: tw 4s ease-in-out infinite alternate; }
+  @keyframes tw { from { opacity:.5 } to { opacity:1 } }
+  .card { position:relative; background:rgba(255,248,234,0.97); color:var(--ink); border-radius:22px; padding:26px 30px; max-width:560px; width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.5), inset 0 -6px 0 rgba(0,0,0,.06); border:4px solid #e9d3a8; }
+  .logo { text-align:center; margin:0 0 4px; font-size:44px; line-height:1; letter-spacing:1px; color:#5b3b8a; text-shadow:3px 3px 0 #ffd36e; }
+  .logo span { display:block; font-size:18px; color:#b5523b; text-shadow:none; letter-spacing:3px; margin-top:6px; }
+  .tag { text-align:center; margin:6px 0 18px; color:#6b5a7a; font-size:14px; }
+  .row { display:flex; gap:18px; align-items:center; }
+  .fields { flex:1; }
+  label { display:block; font-size:12px; font-weight:bold; color:#7a5a3a; margin:8px 0 4px; text-transform:uppercase; letter-spacing:1px; }
+  input { width:100%; padding:9px 12px; border-radius:10px; border:2px solid #e2c79a; font-size:16px; background:#fff; color:var(--ink); font-family:inherit; }
+  .sws { display:flex; gap:6px; flex-wrap:wrap; }
+  .sw { width:26px; height:26px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px #e2c79a; }
+  .sw.on { box-shadow:0 0 0 3px #5b3b8a; transform:scale(1.1); }
+  .st { padding:4px 9px; border-radius:8px; border:2px solid #e2c79a; background:#fff; font-size:12px; color:var(--ink); }
+  .st.on { background:#5b3b8a; color:#fff; border-color:#5b3b8a; }
+  #pv { width:80px; height:90px; background:linear-gradient(#bfe7ff,#9ad97a 70%); border-radius:16px; border:3px solid #e2c79a; }
+  .big { display:block; width:100%; margin-top:12px; padding:13px; font-size:18px; font-weight:bold; border:none; border-radius:14px;
+    background:linear-gradient(#ff9d6c,#f0703f); color:#fff; box-shadow:0 5px 0 #b84e25; transition:transform .1s; }
+  .big:active { transform:translateY(3px); box-shadow:0 2px 0 #b84e25; }
+  .big.alt { background:linear-gradient(#8f6fe0,#6a4bc4); box-shadow:0 5px 0 #43307f; }
+  .foot { text-align:center; font-size:11px; color:#9a8aa8; margin-top:14px; }
+
+  /* ---------- game ---------- */
+  #game { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+  #stage { position:relative; border-radius:14px; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.6); border:3px solid #4a3a70; }
+  #cv { width:100%; height:100%; display:block; image-rendering:auto; background:#000; }
+  #hud { position:absolute; top:8px; left:8px; right:8px; display:flex; justify-content:space-between; pointer-events:none; gap:8px; }
+  .pill { background:rgba(30,20,50,.78); border:2px solid rgba(255,233,168,.5); padding:5px 11px; border-radius:12px; font-size:14px; font-weight:bold; white-space:nowrap; }
+  .hl { display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+  .hr { display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
+  #energy { width:170px; height:16px; background:rgba(30,20,50,.8); border:2px solid rgba(255,233,168,.5); border-radius:10px; overflow:hidden; position:relative; }
+  #eFill { height:100%; transition:width .2s; }
+  #eText { position:absolute; inset:0; font-size:11px; text-align:center; line-height:13px; font-weight:bold; text-shadow:0 1px 2px #000; }
+  #btnJournal { pointer-events:auto; background:rgba(30,20,50,.85); color:#fff; border:2px solid rgba(255,233,168,.6); border-radius:12px; padding:5px 10px; font-size:14px; font-weight:bold; }
+  #toast { position:absolute; left:50%; top:62px; transform:translate(-50%,-10px); background:rgba(30,20,50,.9); padding:8px 16px; border-radius:12px; font-size:14px;
+    border:2px solid var(--moon); opacity:0; transition:all .25s; pointer-events:none; max-width:90%; text-align:center; }
+  #toast.show { opacity:1; transform:translate(-50%,0); }
+
+  #dlg { position:absolute; left:3%; right:3%; bottom:3%; background:var(--paper); color:var(--ink); border-radius:16px; border:4px solid #c9a46a;
+    padding:12px 18px 14px; box-shadow:0 8px 0 rgba(0,0,0,.25); cursor:pointer; min-height:110px; }
+  #dlgName { display:inline-block; background:#5b3b8a; color:#fff; padding:3px 12px; border-radius:10px; font-weight:bold; font-size:14px; margin-top:-26px; position:relative; top:-6px; box-shadow:0 3px 0 #3a2560; }
+  #dlgHearts { float:right; color:#e8466a; font-size:14px; letter-spacing:1px; }
+  #dlgText { font-size:17px; line-height:1.45; white-space:pre-line; min-height:50px; }
+  #dlgChoices { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  #dlgChoices button { text-align:left; padding:8px 12px; border-radius:10px; border:2px solid #c9a46a; background:#fff3d6; font-size:15px; color:var(--ink); }
+  #dlgChoices button:hover { background:#ffe2a0; }
+  #dlgMore { position:absolute; right:14px; bottom:8px; animation:bob .6s infinite alternate; color:#b5523b; }
+  @keyframes bob { from { transform:translateY(0) } to { transform:translateY(-4px) } }
+
+  #menu { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(94%,720px); max-height:90%; display:flex; flex-direction:column;
+    background:var(--paper); color:var(--ink); border-radius:18px; border:4px solid #c9a46a; box-shadow:0 10px 0 rgba(0,0,0,.25); overflow:hidden; }
+  .mhead { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#5b3b8a; color:#fff; font-weight:bold; font-size:17px; }
+  .x { background:#ff8a5c; border:none; color:#fff; border-radius:8px; width:30px; height:30px; font-size:16px; }
+  .mgold { padding:6px 16px; font-weight:bold; background:#fff0cc; }
+  .mlist { overflow:auto; padding:6px 10px; }
+  .mrow { display:flex; align-items:center; gap:10px; padding:7px 6px; border-bottom:1px dashed #e2c79a; }
+  .mi { font-size:26px; width:34px; text-align:center; }
+  .ml { flex:1; display:flex; flex-direction:column; }
+  .ml small { color:#7a6a8a; font-size:12px; }
+  .mrow em { font-size:11px; color:#5b3b8a; font-style:normal; }
+  .mp { font-weight:bold; color:#b5523b; min-width:56px; text-align:right; }
+  .mrow button { background:#6fbf8f; color:#fff; border:none; border-radius:8px; padding:6px 10px; font-weight:bold; }
+  .mrow button:disabled { background:#ccc; cursor:not-allowed; }
+  .mhint { font-size:11px; color:#9a8aa8; padding:4px 16px 10px; }
+  .jstats { padding:8px 16px; font-size:13px; background:#fff0cc; line-height:1.6; }
+  .jrow { padding:8px 6px; border-bottom:1px dashed #e2c79a; }
+  .jn small { color:#7a6a8a; }
+  .jh { color:#e8466a; letter-spacing:1px; } .jh span { color:#e6c9cf; }
+  .jd { display:flex; flex-direction:column; gap:2px; color:#5a4a6a; }
+  .jfoot { display:flex; gap:8px; padding:10px; justify-content:center; flex-wrap:wrap; }
+  .jfoot button { padding:7px 12px; border-radius:10px; border:2px solid #c9a46a; background:#fff3d6; font-weight:bold; color:var(--ink); }
+
+  #bar { display:flex; align-items:center; gap:10px; max-width:100%; }
+  #heldLabel, #mapLabel { font-size:13px; font-weight:bold; color:var(--moon); min-width:120px; text-align:center; text-shadow:0 1px 2px #000; }
+  #hotbar { display:flex; gap:4px; background:rgba(30,20,50,.8); padding:5px; border-radius:14px; border:2px solid rgba(255,233,168,.4); flex-wrap:wrap; justify-content:center; max-width:94vw; }
+  .slot { position:relative; width:44px; height:44px; border-radius:10px; background:rgba(255,248,234,.12); border:2px solid rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .slot.sel { border-color:var(--moon); background:rgba(255,233,168,.28); box-shadow:0 0 12px rgba(255,233,168,.6); }
+  .slot .ic { font-size:24px; } .slot .ic.seed { font-size:17px; opacity:.85; }
+  .slot .sb { position:absolute; bottom:1px; left:2px; font-size:12px; }
+  .slot .q { position:absolute; bottom:0; right:3px; font-size:11px; font-weight:bold; text-shadow:0 0 3px #000, 0 0 3px #000; }
+  .slot .k { position:absolute; top:0; left:3px; font-size:9px; opacity:.55; }
+
+  #touch { display:none; }
+  @media (hover:none), (pointer:coarse) {
+    #touch { display:block; }
+    #heldLabel, #mapLabel { display:none; }
+    .slot { width:38px; height:38px; } .slot .ic { font-size:20px; }
+  }
+  @media (max-height:560px), (max-width:700px) {
+    .pill, #btnJournal { font-size:10px; padding:2px 7px; border-radius:8px; }
+    #energy { width:100px; height:12px; } #eText { font-size:9px; line-height:9px; }
+    #dlg { padding:6px 10px 8px; min-height:60px; border-width:3px; }
+    #dlgName { font-size:11px; top:-2px; margin-top:-14px; } #dlgText { font-size:12px; min-height:30px; }
+    #dlgChoices button { font-size:11px; padding:4px 8px; } #dlgHearts { font-size:10px; }
+    #toast { font-size:11px; top:40px; }
+    .mhead { font-size:13px; padding:6px 10px; } .mrow { padding:4px; } .mi { font-size:18px; } .ml small { font-size:10px; }
+  }
+  .tpad { position:fixed; left:14px; bottom:84px; width:140px; height:140px; z-index:5; }
+  .tpad button, .tab button { position:absolute; width:48px; height:48px; border-radius:14px; border:2px solid rgba(255,255,255,.4); background:rgba(30,20,50,.55); color:#fff; font-size:20px; }
+  #tUp { left:46px; top:0; } #tDown { left:46px; bottom:0; } #tLeft { left:0; top:46px; } #tRight { right:0; top:46px; }
+  .tab { position:fixed; right:14px; bottom:90px; width:130px; height:120px; z-index:5; }
+  #tA { right:0; top:0; width:64px; height:64px; border-radius:50%; background:rgba(255,138,92,.75); font-weight:bold; }
+  #tB { left:0; bottom:0; width:56px; height:56px; border-radius:50%; background:rgba(111,191,143,.75); font-weight:bold; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<div id="title">
+  <div class="card">
+    <h1 class="logo">🌙 Miladmoon<span>MOONHOLLOW DAYS</span></h1>
+    <p class="tag">Grandma Wren left you a forgotten farm. You have one year to make it bloom.</p>
+    <div class="row">
+      <div class="fields">
+        <label>Your name</label><input id="inName" maxlength="14" placeholder="Milad">
+        <label>Farm name</label><input id="inFarm" maxlength="18" placeholder="Moon Farm">
+      </div>
+      <canvas id="pv" width="80" height="90"></canvas>
+    </div>
+    <label>Hair style</label><div class="sws" id="swStyle"></div>
+    <label>Hair</label><div class="sws" id="swHair"></div>
+    <label>Outfit</label><div class="sws" id="swShirt"></div>
+    <label>Skin</label><div class="sws" id="swSkin"></div>
+    <button class="big alt hidden" id="btnCont">▶ Continue</button>
+    <button class="big" id="btnNew">🌱 New Game</button>
+    <div class="foot">WASD/Arrows move · Space use · E talk · Tab journal · Works on phones too · Progress saves every night</div>
+  </div>
+</div>
+
+<div id="game" class="hidden">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hud">
+      <div class="hl"><div class="pill" id="hDate"></div><div class="pill" id="hTime"></div></div>
+      <div class="hr"><div class="pill" id="hGold"></div><div id="energy"><div id="eFill"></div><div id="eText"></div></div><button id="btnJournal">📔 Journal</button></div>
+    </div>
+    <div id="toast"></div>
+    <div id="dlg" class="hidden"><div id="dlgName"></div><span id="dlgHearts"></span><div id="dlgText"></div><div id="dlgChoices"></div><span id="dlgMore">▼</span></div>
+    <div id="menu" class="hidden"></div>
+  </div>
+  <div id="bar"><div id="mapLabel"></div><div id="hotbar"></div><div id="heldLabel"></div></div>
+  <div id="touch">
+    <div class="tpad"><button id="tUp">▲</button><button id="tLeft">◀</button><button id="tRight">▶</button><button id="tDown">▼</button></div>
+    <div class="tab"><button id="tA">USE</button><button id="tB">TALK</button></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
